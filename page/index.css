@@ -2,7 +2,7 @@
 * { box-sizing: border-box }
 body { margin: 0; padding: 24px; background: var(--paper); color: var(--ink); font: 16px/1.5 system-ui, sans-serif }
 header, #both { max-width: 1160px; margin: 0 auto }
-h1 { margin: 0; font-size: clamp(18px, 5.6vw, 28px); line-height: 1.2 }
+h1 { margin: 0; font-size: clamp(18px, 5.1vw, 28px); line-height: 1.2 }
 h2 { margin: 0; font-size: 18px }
 p { margin: 6px 0 0; color: var(--quiet) }
 fieldset { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0 }
