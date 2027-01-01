@@ -1,5 +1,5 @@
 // The page around the to-do app. It holds the to-dos, so they stay when something else draws them.
-import program from '../cosplay/docs/examples/todo/todos.cosplay?raw'
+import program from '../cosplay/docs/examples/todo/todos.cos?raw'
 import { pairs } from './pairs.ts'
 import { shared } from './shared.ts'
 
