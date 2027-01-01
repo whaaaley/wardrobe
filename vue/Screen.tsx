@@ -2,6 +2,9 @@ import { defineComponent, type VNodeChild } from 'vue'
 import type { Button as GivenButton, Cell, Event, List, Said, Screen as Given, Window } from '../cosplay/engine/hooks/interface.ts'
 import type { Parts } from './parts.ts'
 
+// A long word breaks, and the lines stay as they were typed.
+const flows = { overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' } as const
+
 // Puts a screen of cosplay together from the parts of any set.
 export const screenOf = ({ Page, Button, Switch, Field, Table, Window: Frame, Stack }: Parts) => {
   type Tell = (event: Event) => void
@@ -22,7 +25,7 @@ export const screenOf = ({ Page, Button, Switch, Field, Table, Window: Frame, St
 
   const shown = (cell: Cell, tell: Tell): VNodeChild => {
     if (cell.kind === 'nothing') return null
-    if (cell.kind === 'text') return <span style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{cell.text}</span>
+    if (cell.kind === 'text') return <span style={flows}>{cell.text}</span>
     if (cell.kind === 'button') return press(cell, tell)
     const { id, label, isOn, isBusy } = cell
     return <Switch isBusy={isBusy} isOn={isOn} label={label} onTurn={(next) => { if (!isBusy) tell({ kind: 'turn', id, isOn: next }) }}/>
@@ -56,13 +59,20 @@ export const screenOf = ({ Page, Button, Switch, Field, Table, Window: Frame, St
     return <Frame key={id} buttons={buttons} hasBody={fields.length > 0 || says !== null} heading={heading} isQuestion={isQuestion} v-slots={{ default: body }} onClose={() => tell({ kind: 'close', id })} onSend={() => { if (!button.isBusy) tell({ kind: 'press', id: button.id }) }}/>
   }
 
+  // What says how something stands is heard once it changes, so its place stays the same for another sentence.
+  const thingOf = (thing: Given['things'][number], at: number, tell: Tell): VNodeChild => {
+    if (thing.kind === 'button') return press(thing, tell, 'main')
+    if (thing.kind === 'list') return listed(thing, tell)
+    return thing.kind === 'text' ? <p key={at} class='m-0' style={flows}>{thing.text}</p> : <div key={at} role='status'>{thing.text}</div>
+  }
+
   return defineComponent(({ drawn }: { drawn: () => { screen: Given; tell: Tell } | null }) => () => {
     const now = drawn()
     if (now === null) return null
     const { screen: { heading, says, things, window }, tell } = now
     return (
       <>
-        <Page heading={heading}>{[told(says, tell), ...things.map((thing) => thing.kind === 'button' ? press(thing, tell, 'main') : listed(thing, tell))]}</Page>
+        <Page heading={heading}>{[told(says, tell), ...things.map((thing, at) => thingOf(thing, at, tell))]}</Page>
         {window && opened(window, tell)}
       </>
     )

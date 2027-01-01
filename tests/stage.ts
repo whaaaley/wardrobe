@@ -42,7 +42,7 @@ const cellOf = (cell: HTMLElement): string => {
 // What is wrong with a field is told by the field itself.
 const isOfField = (one: Element): boolean => [...document.querySelectorAll('input')].some((input) => document.getElementById(input.getAttribute('aria-describedby') ?? '')?.contains(one))
 // What a screen can say stands in one of these. Any other text is the glue's own, and no screen asked for it.
-const READ = ['h1', 'button', 'section th', 'section td', SAID].map((one) => `main :is(${one})`).join(', ')
+const READ = ['h1', 'p', 'button', 'section th', 'section td', SAID].map((one) => `main :is(${one})`).join(', ')
 const READ_OVER = ['h2', 'button', SAID].map((one) => `:is(${DIALOG}) :is(${one})`).join(', ')
 const isRead = (one: Element): boolean => one.closest(`${READ}, ${READ_OVER}`) !== null || isOfField(one) || one.closest('label')?.control != null
 const strays = (): string[] => [
@@ -57,6 +57,12 @@ const listOf = (section: HTMLElement): unknown => ({
   rows: all(section, 'tbody tr').map((row) => ({ cells: all(row, 'td').map(cellOf), says: saidIn(all(row, SAID)) })),
   more: ownOf(section, 'button').filter((one) => !one.closest(SAID)).map(called).join(' ') || null,
 })
+
+const thingOf = (one: HTMLElement): unknown => {
+  if (one.role === 'status') return { says: textOf(one) }
+  if (one.localName === 'p') return { text: textOf(one) }
+  return one.localName === 'section' ? listOf(one) : called(one)
+}
 
 const fieldOf = (input: HTMLInputElement): unknown => ({
   label: textOf(input.labels?.[0]),
@@ -98,10 +104,11 @@ export const stageOf = (draw: Stage['draw'], escape: () => Promise<void>): Stage
       if (extra.length > 0) throw new Error(`no screen says ${extra.join(' | ')}`)
       return {
         heading: all(main, 'h1').map((one) => textOf(one)).join(' '),
-        says: saidIn(ownOf(main, SAID)),
-        things: [...ownOf(main, 'button').filter((one) => !one.closest(SAID)), ...all(main, 'section')]
+        // What came of a press is an alert. A thing that isn't there yet, or can't be had, says so as a status.
+        says: saidIn(ownOf(main, '[role=alert]')),
+        things: [...ownOf(main, 'button, p').filter((one) => !one.closest(SAID)), ...ownOf(main, '[role=status]'), ...all(main, 'section')]
           .sort((a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)
-          .map((one) => one.matches('section') ? listOf(one) : called(one)),
+          .map(thingOf),
         window: open ? windowOf(open) : null,
       }
     },

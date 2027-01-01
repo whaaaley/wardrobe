@@ -1,5 +1,5 @@
 // Breaks the glue on purpose, one change at a time in a copy, and looks whether a test in the browser notices.
-// scripts/tries runs it, and with 2/4 behind it only the second of four parts, which can run beside the others. It names what each change was noticed by, and ends with 1 when one of them was not.
+// scripts/tries runs it, and in parts, since one run may hold the MacBook for 20 minutes. 2/6 is the second of six. It names what each change was noticed by, and ends with 1 when one of them was not.
 import { spawn } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -38,6 +38,9 @@ const tries: readonly Try[] = [
   ['the focus is lost when a window closes', 'vue/opener.ts', 'opener.focus()', 'opener.blur()'],
   ['a switch loses the focus', 'react/Screen.tsx', 'at === place ?', 'at === place && told ?'],
   ['a switch loses the focus', 'vue/Screen.tsx', 'at === place ?', 'at === place && says ?'],
+  ...[['react/Screen.tsx', '{thing.text}</p>', '</p>'], ['vue/Screen.tsx', '{thing.text}</p>', '</p>'], ['svelte/Screen.svelte', '{thing.text}</p>', '</p>']].map(([path, old, other]): Try => ['a text isn’t shown', path, old, other]),
+  ...[['react/Screen.tsx', "<div role='status'>{thing.text}", '<div>{thing.text}'], ['vue/Screen.tsx', "<div key={at} role='status'>{thing.text}", '<div key={at}>{thing.text}'], ['svelte/Screen.svelte', '<div role="status">{thing.text}', '<div>{thing.text}']].map(([path, old, other]): Try => ['nobody hears that a thing can’t be had', path, old, other]),
+  ...[['react/Screen.tsx', "'id' in thing ? thing.id : at}", "'id' in thing ? thing.id : thing.text}"], ['vue/Screen.tsx', "<div key={at} role='status'>", "<div key={thing.text} role='status'>"], ['svelte/Screen.svelte', "'id' in thing ? thing.id : at)", "'id' in thing ? thing.id : thing.text)"]].map(([path, old, other]): Try => ['another sentence gets another place', path, old, other]),
   ['a question leaves the focus behind it', 'shadcn/react/index.tsx', " onOpenAutoFocus={toCancel}", ''],
   ['a high window can’t be scrolled', 'shadcn/react/index.tsx', "'max-h-full overflow-y-auto'", "''"],
   ['a high window can’t be scrolled', 'shadcn/vue/index.tsx', "'max-h-full overflow-y-auto'", "''"],

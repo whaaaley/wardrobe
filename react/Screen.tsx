@@ -1,6 +1,9 @@
 import type { Cell, Event, List, Said as Sentence, Screen as Given, Window } from '../cosplay/engine/hooks/interface.ts'
 import type { Parts } from './parts.ts'
 
+// A long word breaks, and the lines stay as they were typed.
+const flows = { overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' } as const
+
 // Puts a screen of cosplay together from the parts of any set.
 export const screenOf = ({ Page, Button, Switch, Field, Table, Window: Frame, Stack }: Parts) => {
   type Tell = { tell: (event: Event) => void }
@@ -21,7 +24,7 @@ export const screenOf = ({ Page, Button, Switch, Field, Table, Window: Frame, St
 
   const Shown = ({ cell, tell }: Tell & { cell: Cell }) => {
     if (cell.kind === 'nothing') return null
-    if (cell.kind === 'text') return <span style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{cell.text}</span>
+    if (cell.kind === 'text') return <span style={flows}>{cell.text}</span>
     if (cell.kind === 'button') return <Press button={cell} tell={tell}/>
     const { id, label, isOn, isBusy } = cell
     return <Switch isBusy={isBusy} isOn={isOn} label={label} onTurn={(next) => { if (!isBusy) tell({ kind: 'turn', id, isOn: next }) }}/>
@@ -58,11 +61,18 @@ export const screenOf = ({ Page, Button, Switch, Field, Table, Window: Frame, St
     )
   }
 
+  // What says how something stands is heard once it changes, so its place stays the same for another sentence.
+  const Thing = ({ thing, tell }: Tell & { thing: Given['things'][number] }) => {
+    if (thing.kind === 'button') return <Press button={thing} look='main' tell={tell}/>
+    if (thing.kind === 'list') return <Listed list={thing} tell={tell}/>
+    return thing.kind === 'text' ? <p className='m-0' style={flows}>{thing.text}</p> : <div role='status'>{thing.text}</div>
+  }
+
   return ({ screen: { heading, says, things, window }, tell }: Tell & { screen: Given }) => (
     <>
       <Page heading={heading}>
         <Told said={says} tell={tell}/>
-        {things.map((thing) => thing.kind === 'button' ? <Press key={thing.id} button={thing} look='main' tell={tell}/> : <Listed key={thing.id} list={thing} tell={tell}/>)}
+        {things.map((thing, at) => <Thing key={'id' in thing ? thing.id : at} tell={tell} thing={thing}/>)}
       </Page>
       {window && <Opened key={window.id} tell={tell} window={window}/>}
     </>

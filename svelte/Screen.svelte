@@ -17,6 +17,9 @@
     drawn = { screen, tell }
   }
 
+  // A long word breaks, and the lines stay as they were typed.
+  const flows = 'overflow-wrap: anywhere; white-space: pre-wrap'
+
   // What is said about a row stands below its first text.
   const placeOf = (cells: readonly Cell[]): number => Math.max(0, cells.findIndex((cell) => cell.kind === 'text'))
 </script>
@@ -36,7 +39,7 @@
 
 {#snippet shown(cell: Cell)}
   {#if cell.kind === 'text'}
-    <span style="overflow-wrap: anywhere; white-space: pre-wrap">{cell.text}</span>
+    <span style={flows}>{cell.text}</span>
   {:else if cell.kind === 'button'}
     {@render press(cell, {})}
   {:else if cell.kind === 'switch'}
@@ -88,8 +91,17 @@
   {const { heading, says, things, window } = $derived(drawn.screen)}
   <Page {heading}>
     {@render told(says)}
-    {#each things as thing (thing.id)}
-      {#if thing.kind === 'button'}{@render press(thing, { look: 'main' })}{:else}{@render listed(thing)}{/if}
+    {#each things as thing, at ('id' in thing ? thing.id : at)}
+      {#if thing.kind === 'button'}
+        {@render press(thing, { look: 'main' })}
+      {:else if thing.kind === 'list'}
+        {@render listed(thing)}
+      {:else if thing.kind === 'text'}
+        <p class="m-0" style={flows}>{thing.text}</p>
+      {:else}
+        <!-- It is heard once it changes, so its place stays the same for another sentence. -->
+        <div role="status">{thing.text}</div>
+      {/if}
     {/each}
   </Page>
   {#if window}{#key window.id}{@render opened(window)}{/key}{/if}

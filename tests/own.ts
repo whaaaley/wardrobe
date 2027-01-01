@@ -35,6 +35,16 @@ export const own: Record<string, (stage: Stage) => Promise<void>> = {
     assert.equal(document.querySelector('[role=alert]')?.textContent, 'Nobody knows.')
     assert.equal(document.activeElement === before, true)
   },
+  // A screen reader tells what changes in a place it knows, and may pass over a new one.
+  'a sentence is heard when another takes its place': async (stage) => {
+    const screen = (text: string): Screen => ({ ...listOf(null), things: [{ kind: 'text', text: 'Only you see this.' }, { kind: 'says', text }, { kind: 'button', id: '1/2', label: 'Back', isBusy: false }] })
+    stage.draw(screen('Loading'), () => undefined)
+    await settled()
+    const before = document.querySelector('[role=status]')!
+    stage.draw(screen('There is no such note.'), () => undefined)
+    await settled()
+    assert.deepEqual([before.isConnected, before.textContent], [true, 'There is no such note.'])
+  },
   // The focus goes to a button, so what stands above it is only heard when it belongs to the window.
   'a question is heard together with what is said in it': async (stage) => {
     for (const says of ['Its notes go too.', null, 'Nobody knows whether it is gone.']) {
