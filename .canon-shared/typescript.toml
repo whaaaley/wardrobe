@@ -57,9 +57,9 @@ Decided on 2026-12-27.
 """
 
 [patterns.other-markdown]
-regex = '"(?:node-html-markdown|turndown|marked|markdown-it|markdown-to-jsx|react-markdown|showdown|snarkdown|commonmark|remark(?:-[\w-]+)?|rehype(?:-[\w-]+)?)":'
-hits = ["    \"markdown-it\": \"14.1.0\",\n", "    \"marked\": \"^16.0.0\"\n", "    \"remark-gfm\": \"^4.0.0\",\n"]
-misses = ["    \"mdast-util-from-markdown\": \"^2.0.2\",\n", "    \"micromark\": \"4.0.3\",\n", "    \"hast-util-to-mdast\": \"^10.1.4\",\n", "    \"markdown-it-footnote\": \"4.0.0\",\n", "    \"remarks\": \"none\",\n"]
+regex = '"(?:node-html-markdown|turndown|marked|markdown-it|markdown-to-jsx|react-markdown|showdown|snarkdown|commonmark|remark(?:-[\w-]+)?|rehype(?:-[\w-]+)?)"\s*:|"npm:/?(?:node-html-markdown|turndown|marked|markdown-it|markdown-to-jsx|react-markdown|showdown|snarkdown|commonmark|remark(?:-[\w-]+)?|rehype(?:-[\w-]+)?)(?:[@/][^"]*)?"'
+hits = ["    \"markdown-it\": \"14.1.0\",\n", "    \"marked\": \"^16.0.0\"\n", "    \"remark-gfm\": \"^4.0.0\",\n", "{ \"marked\" : \"^16.0.0\" }\n", "    \"markdown\": \"npm:marked@16\",\n", "    \"gfm\": \"npm:/remark-gfm@4.0.0/plugin\"\n"]
+misses = ["    \"mdast-util-from-markdown\": \"^2.0.2\",\n", "    \"micromark\": \"4.0.3\",\n", "    \"hast-util-to-mdast\": \"^10.1.4\",\n", "    \"markdown-it-footnote\": \"4.0.0\",\n", "    \"remarks\": \"none\",\n", "    \"mdast\": \"npm:@types/mdast@^4.0.4\",\n", "    \"swatch\": \"npm:markedly@1\",\n"]
 
 [[rule]]
 title = "Markdown goes through the mdast and micromark packages"
