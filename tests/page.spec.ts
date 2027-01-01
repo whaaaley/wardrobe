@@ -25,8 +25,8 @@ for (const width of [360, 393, 1280]) {
       const title = titleOf(pair)
       for (const name of [framework, set]) await page.getByRole('radio', { name }).check()
       await expect(page.locator('iframe')).toHaveAttribute('src', `page/app.html#${pair}`)
-      // The one before stays until the next has come.
-      await expect.poll(() => app.locator(':root').evaluate(drawnBy)).toBe(pair)
+      // The one before stays until the next has come, and looking while it is replaced is an error.
+      await expect(async () => expect(await app.locator(':root').evaluate(drawnBy)).toBe(pair)).toPass({ timeout: 10_000 })
       await app.getByRole('button', { name: 'New to-do' }).click()
       await app.getByRole('textbox', { name: 'To-do' }).fill(title)
       await app.getByRole('button', { name: 'Add', exact: true }).click()

@@ -1,5 +1,5 @@
 // Breaks the glue on purpose, one change at a time in a copy, and looks whether a test in the browser notices.
-// scripts/tries runs it, and in parts, since one run may hold the MacBook for 20 minutes. 2/6 is the second of six. It names what each change was noticed by, and ends with 1 when one of them was not.
+// scripts/tries runs it, and in parts, since one run may hold the MacBook for 20 minutes. 2/12 is the second of twelve. It names what each change was noticed by, and ends with 1 when one of them was not.
 import { spawn } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
