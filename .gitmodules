@@ -1,3 +1,7 @@
 [submodule "cosplay"]
 	path = cosplay
 	url = https://github.com/whaaaley/cosplay.git
+[submodule "components"]
+	path = components
+	url = https://github.com/onclick-coop/components.git
+	update = none

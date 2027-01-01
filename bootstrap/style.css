@@ -1,0 +1,8 @@
+@import "bootstrap/dist/css/bootstrap.css";
+
+.page { max-width: 48rem }
+
+/* Bootstrap's window in the browser's own dialog. */
+.window { display: block; inset: 0; width: min(500px, 100% - 1rem); height: fit-content; max-height: 100%; margin: auto; padding: 0; border: 0; background: none }
+.window::backdrop { background: rgb(0 0 0 / 50%) }
+.form-check { min-height: 0; margin: 0 }

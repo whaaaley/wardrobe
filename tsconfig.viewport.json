@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.vue.json",
+  "compilerOptions": {
+    "paths": {
+      "@onclick/components/*": ["./components/src/*"],
+      "@onclick/common/*": ["./components/packages/common/src/*"]
+    }
+  },
+  "include": ["vue", "viewport/vue"]
+}

@@ -1,6 +1,6 @@
 version = 4
 gitignore = true
-ignore = [".git/**", ".saga/**", "cosplay/**"]
+ignore = [".git/**", ".saga/**", "cosplay/**", "components/**"]
 uses = [
   ".canon-shared/clock.toml",
   ".canon-shared/tests.toml",

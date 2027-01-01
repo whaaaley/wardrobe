@@ -31,6 +31,31 @@ jobs:
         with:
           go-version: 1.27.4
 
+      # The pnpm version comes from packageManager in package.json.
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Set up wasm-tools
+        env:
+          VERSION: 1.264.0
+          SHA256: cd8f0476b2cf39b5ea938b1617cfd26b288323049ba623db111b49da718fd4a1
+        run: |
+          archive="$RUNNER_TEMP/wasm-tools.tar.gz"
+          curl --fail --silent --show-error --location --output "$archive" "https://github.com/bytecodealliance/wasm-tools/releases/download/v$VERSION/wasm-tools-$VERSION-x86_64-linux.tar.gz"
+          echo "$SHA256  $archive" | sha256sum --check
+          mkdir "$RUNNER_TEMP/wasm-tools"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/wasm-tools" --strip-components=1
+          echo "WASM_TOOLS=$RUNNER_TEMP/wasm-tools/wasm-tools" >> "$GITHUB_ENV"
+
       # Each commit a pull request or push brings must be one Conventional Commits line, as the commit-msg hook asks of each commit made here.
       # A branch is read from main on every push, since a newer push cancels the run of the one before it; a manual run brings none.
       # When main is rewritten its earlier commit is gone, so it brings the commits no other branch on GitHub holds.
@@ -65,6 +90,13 @@ jobs:
       - name: Test
         if: ${{ !cancelled() }}
         run: scripts/check test
+
+      # Our own components are private, so here the browser tries every other set.
+      - name: Browser
+        if: ${{ !cancelled() }}
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          scripts/check browser
 
       - name: Canon rules
         if: ${{ !cancelled() }}

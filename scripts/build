@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Builds cosplay's engine and the to-do app, and then the page with each set. The engine needs wasm-tools, as cosplay's README says.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+# What is built here has to be about the very commit that git names.
+pinned=$(git ls-files --stage cosplay | cut -d' ' -f2)
+[[ $(git -C cosplay rev-parse HEAD) = "$pinned" ]] || { echo "cosplay/ isn't at $pinned, the commit that git names here. git submodule update brings it back, and git add cosplay names another one"; exit 1; }
+changed=$(git -C cosplay status --porcelain --untracked-files=all)
+[[ -z $changed ]] || { echo "something is changed in cosplay/"; echo "$changed"; exit 1; }
+
+WASM_TOOLS=$(realpath "${WASM_TOOLS:-$(command -v wasm-tools || echo ../watertight/.tools/bin/wasm-tools)}")
+export WASM_TOOLS
+cosplay/scripts/engine
+pnpm exec vite build

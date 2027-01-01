@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Breaks the glue on purpose, with the browser on the MacBook, and looks whether a test in the browser notices each change. scripts/build makes what it starts from.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+scripts/build
+flock --wait 7200 --close "${XDG_RUNTIME_DIR:-/tmp}/playwright.lock" nice -n 19 playwright-remote --port any -- node --no-warnings tests/tries.ts "$@"

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>One program, many wardrobes</title>
+<meta name="claude:search" content="A to-do app in one small language, cosplay, run by one engine. Two switches change what draws it, Vue or React with shadcn, Bootstrap or our own components, and the to-dos stay. The program stands beside the app.">
+<link rel="stylesheet" href="./page/index.css">
+<header>
+  <h1>One program, many wardrobes</h1>
+  <p>The same to-do app, run by the same engine. Change what draws it, and your to-dos stay.</p>
+  <div id="choices">
+    <fieldset id="framework"><legend>Framework</legend></fieldset>
+    <fieldset id="set"><legend>Components</legend></fieldset>
+  </div>
+</header>
+<div id="both">
+  <iframe id="app" title="The to-do app"></iframe>
+  <section>
+    <h2>The program</h2>
+    <p>It names no framework on any screen.</p>
+    <pre id="program" tabindex="0"></pre>
+  </section>
+</div>
+<script type="module" src="./page/index.ts"></script>

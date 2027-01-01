@@ -6,12 +6,24 @@ cd "$(dirname "$0")/.."
 lint() {
   # Each file's name says what the file is, by Conventional Files.
   go run github.com/whaaaley/dogtag@v0.5.0
+  pnpm typecheck
+  pnpm typecheck:vue
+  # Our own components are private, so their glue is looked at where they are.
+  [ ! -d components/src ] || pnpm typecheck:viewport
 }
 
 test() {
   # The glue is tried on cosplay's to-do app, so that has to be right at the commit that stands here.
   (( $(find cosplay -maxdepth 1 -name go.mod | wc -l) )) || { echo "cosplay isn't here, run git submodule update --init"; exit 1; }
   go run -C cosplay . check docs/examples/todo
+  scripts/build
+}
+
+browser() {
+  # The browser runs on the MacBook, and only GitHub's own computers open it beside the suite.
+  local on=(playwright-remote --port 4492 --)
+  [ -z "${CI:-}" ] || on=()
+  flock --verbose --wait 7200 --close "${XDG_RUNTIME_DIR:-/tmp}/playwright.lock" nice -n 19 "${on[@]}" pnpm exec playwright test
 }
 
 decisions() {
@@ -26,5 +38,5 @@ github() {
   (( topics >= 5 )) || { echo "github: the repository has $topics topics, not 5 or more"; exit 1; }
 }
 
-declare -F "${1:-}" >/dev/null || { echo "usage: scripts/check lint|test|decisions|github" >&2; exit 2; }
+declare -F "${1:-}" >/dev/null || { echo "usage: scripts/check lint|test|browser|decisions|github" >&2; exit 2; }
 "$@"

@@ -1,0 +1,41 @@
+@import "tailwindcss" source(none);
+@source ".";
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--background);
+  --color-popover: var(--background);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--background);
+  --color-secondary: var(--muted);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--quiet);
+  --color-accent: var(--muted);
+  --color-accent-foreground: var(--foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--quiet);
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+}
+
+:root {
+  --background: #ffffff;
+  --foreground: #111111;
+  --primary: #111111;
+  --muted: #f2f2f2;
+  --quiet: #5c5c5c;
+  --border: #d4d4d4;
+  --destructive: #c8102e;
+}
+
+@layer base {
+  * { border-color: var(--border) }
+  body { background: var(--background); color: var(--foreground); font: 16px/1.5 system-ui, sans-serif }
+}
