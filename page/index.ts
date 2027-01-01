@@ -3,12 +3,16 @@ import program from '../cosplay/docs/examples/todo/todos.cos?raw'
 import { pairs } from './pairs.ts'
 import { shared } from './shared.ts'
 
-const frameworks = [['vue', 'Vue'], ['react', 'React']] as const
+const frameworks = [['vue', 'Vue'], ['react', 'React'], ['svelte', 'Svelte']] as const
 const sets = [['viewport', 'Our components'], ['shadcn', 'shadcn'], ['bootstrap', 'Bootstrap']] as const
 Object.assign(globalThis, { shared: shared() })
 
 const frame = document.querySelector<HTMLIFrameElement>('#app')!
 document.querySelector('#program')!.textContent = program
+// The app is there whole, however long the list gets. The frame adds 1 pixel of border on each side.
+frame.addEventListener('load', () => {
+  new ResizeObserver(([app]) => frame.style.setProperty('--app-height', `${Math.ceil(app.contentRect.height)}px`)).observe(frame.contentDocument!.querySelector('#app')!)
+})
 
 const framework = radios('framework', frameworks)
 const set = radios('set', sets.filter(([name]) => pairs.has(`${name}-vue`)))

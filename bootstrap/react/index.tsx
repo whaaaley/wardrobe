@@ -58,13 +58,13 @@ export const draw = drawWith({
       onSend()
     }
     return (
-      <dialog ref={frame} aria-labelledby={id} className='modal window' role={isQuestion ? 'alertdialog' : 'dialog'} onCancel={leave}>
+      <dialog ref={frame} aria-describedby={isQuestion && children ? `${id}-body` : undefined} aria-labelledby={id} className='modal window' role={isQuestion ? 'alertdialog' : 'dialog'} onCancel={leave}>
         <form className='modal-content' onSubmit={send}>
           <div className='modal-header'>
             <h2 className='modal-title fs-5' id={id}>{heading}</h2>
             {!isQuestion && <button aria-label='Close' className='btn-close' type='button' onClick={onClose}/>}
           </div>
-          {children && <div className='modal-body'>{children}</div>}
+          {children && <div className='modal-body' id={`${id}-body`}>{children}</div>}
           <div className='modal-footer'>{buttons}</div>
         </form>
       </dialog>

@@ -14,6 +14,8 @@ const looks = { main: 'default', quiet: 'outline', danger: 'destructive' } as co
 
 // A window higher than the screen is scrolled.
 const fits = 'max-h-full overflow-y-auto'
+// The heading keeps clear of the button in the corner.
+const clear = 'px-6 sm:pl-0'
 
 const Page: Parts['Page'] = defineComponent((props, { slots }) => () => (
   <main class='grid max-w-3xl justify-items-start gap-6 p-6'>
@@ -49,6 +51,7 @@ const Table: Parts['Table'] = defineComponent((props) => () => (
 ), { name: 'Table', props: ['columns', 'rows'] })
 
 const Window: Parts['Window'] = defineComponent((props, { slots }) => {
+  const id = useId()
   goBackAfter()
   const send = (event: Event): void => {
     event.preventDefault()
@@ -56,10 +59,10 @@ const Window: Parts['Window'] = defineComponent((props, { slots }) => {
   }
   return () => props.isQuestion ? (
     <AlertDialog open onUpdate:open={props.onClose}>
-      <AlertDialogContent aria-describedby={undefined} class={fits}>
+      <AlertDialogContent aria-describedby={props.hasBody ? id : undefined} class={fits}>
         <form class='grid gap-4' onSubmit={send}>
           <AlertDialogHeader><AlertDialogTitle>{props.heading}</AlertDialogTitle></AlertDialogHeader>
-          {slots.default?.()}
+          {props.hasBody && <div id={id}>{slots.default?.()}</div>}
           <AlertDialogFooter>{props.buttons()}</AlertDialogFooter>
         </form>
       </AlertDialogContent>
@@ -68,7 +71,7 @@ const Window: Parts['Window'] = defineComponent((props, { slots }) => {
     <Dialog open onUpdate:open={props.onClose}>
       <DialogContent aria-describedby={undefined} class={fits}>
         <form class='grid gap-6' onSubmit={send}>
-          <DialogHeader><DialogTitle>{props.heading}</DialogTitle></DialogHeader>
+          <DialogHeader class={clear}><DialogTitle>{props.heading}</DialogTitle></DialogHeader>
           {slots.default?.()}
           <DialogFooter>{props.buttons()}</DialogFooter>
         </form>

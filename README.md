@@ -11,7 +11,7 @@ Wardrobe is the glue for [cosplay](https://github.com/whaaaley/cosplay), a small
 
 It does for cosplay what [backstory](https://github.com/whaaaley/backstory) does for [roleplay](https://github.com/whaaaley/roleplay).
 
-**It is early.** Vue and React draw the to-do app in the browser, each with shadcn and with Bootstrap, and Vue with our own components too. Loading and sending still go to a back end in memory.
+**It is early.** Vue, React and Svelte draw the to-do app in the browser, each with shadcn and with Bootstrap, and Vue with our own components too. Loading and sending still go to a back end in memory.
 
 ## Background
 
@@ -32,10 +32,23 @@ Build the program with `cosplay build`, and hand the hooks to cosplay's engine. 
 
 ```ts
 import { start } from '../cosplay/engine/hooks/drive.ts'
-import { draw } from '../shadcn/react/index.tsx' // or ../shadcn/vue, ../bootstrap/react, ../bootstrap/vue, ../viewport/vue
+import { draw } from '../shadcn/react/index.tsx' // or any other folder below
 
 const app = start(engine, file, { draw: draw(document.querySelector('#app')!), load, act, go }, login)
 ```
+
+| Components | React | Vue | Svelte |
+| --- | --- | --- | --- |
+| shadcn | `shadcn/react/index.tsx` | `shadcn/vue/index.tsx` | `shadcn/svelte/index.ts` |
+| Bootstrap | `bootstrap/react/index.tsx` | `bootstrap/vue/index.tsx` | `bootstrap/svelte/index.ts` |
+| Our own, private | | `viewport/vue/index.tsx` | |
+
+An app imports one of them, so what it ships holds that framework alone. The program stays as it is. What your app's `vite.config.ts` needs, and [ours](vite.config.ts) has it all:
+
+- React: `@vitejs/plugin-react`
+- Vue: `@vitejs/plugin-vue` and `@vitejs/plugin-vue-jsx`
+- Svelte: `@sveltejs/vite-plugin-svelte`, which compiles the glue when your app is built
+- shadcn and our own components: `@tailwindcss/vite` too. Bootstrap needs no more
 
 `draw` takes the element to draw in, which has to be empty and stays the glue's own. [`page/app.ts`](page/app.ts) starts the to-do app this way.
 
@@ -51,9 +64,9 @@ The page holds the to-do app once. Two switches change the framework and the com
 
 ### Add a set or a framework
 
-`react/` and `vue/` know how a screen of cosplay is put together. A set of components brings seven parts and decides nothing: a page, a button, a switch, a field, a table, a window, and a stack of things. [`react/parts.ts`](react/parts.ts) says what each has to do.
+`react/`, `vue/` and `svelte/` know how a screen of cosplay is put together. A set of components brings seven parts and decides nothing: a page, a button, a switch, a field, a table, a window, and a stack of things. [`react/parts.ts`](react/parts.ts) says what each has to do.
 
-So a new set is one file for each framework, `<set>/<framework>/index.tsx`. The tests and the page find it there by themselves.
+So a new set is one folder for each framework, `<set>/<framework>/`, and its `index.tsx` or `index.ts` gives `draw`. With Svelte each part is a file of its own beside it. The tests find it there by themselves, and the page does once its two switches name the set and the framework.
 
 ### Our own components
 
@@ -70,6 +83,7 @@ cosplay/     the language and its engine, at the commit git names
 components/  our own components, private
 vue/         puts a screen together with Vue, from the parts of any set
 react/       the same with React
+svelte/      the same with Svelte
 viewport/    the parts from our own components
 shadcn/      the parts from shadcn. ui/ holds its files as they come
 bootstrap/   the parts from Bootstrap

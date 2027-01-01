@@ -43,6 +43,29 @@ const tries: readonly Try[] = [
   ['a high window can’t be scrolled', 'shadcn/vue/index.tsx', "'max-h-full overflow-y-auto'", "''"],
   ['a question can’t be answered', 'viewport/vue/index.tsx', '{!props.hasBody && <form hidden id={form} onSubmit={send}/>}', ''],
   ['a question looks like a form', 'viewport/vue/index.tsx', "look === 'danger' ? '' : undefined", 'undefined'],
+  ['nothing is drawn', 'svelte/draw.ts', 'return show', 'return () => undefined'],
+  ['the first screen stays', 'svelte/Screen.svelte', 'drawn = { screen, tell }', 'drawn ??= { screen, tell }'],
+  ['the first way to tell stays', 'svelte/Screen.svelte', 'drawn = { screen, tell }', 'drawn = { screen, tell: drawn?.tell ?? tell }'],
+  ['something else stands there too', 'svelte/Screen.svelte', '<Page {heading}>', '<Page {heading}><p>Loading…</p>'],
+  ['a text can’t be seen', 'svelte/Screen.svelte', 'overflow-wrap: anywhere;', 'opacity: 0; overflow-wrap: anywhere;'],
+  ['it tells without anybody', 'svelte/Screen.svelte', 'drawn = { screen, tell }', "drawn = { screen, tell }; if (screen.window) tell({ kind: 'close', id: screen.window.id })"],
+  ['a button that rests can be pressed', 'svelte/Screen.svelte', 'if (!isBusy && !isSend) tell', 'if (!isSend) tell'],
+  ['a window is sent while it is being sent', 'svelte/Screen.svelte', 'if (!button.isBusy) tell', 'tell'],
+  ['a switch tells the side it was on', 'svelte/Screen.svelte', 'isOn: next', 'isOn: !next'],
+  ['what came of a row isn’t said', 'svelte/Screen.svelte', '{@render told(came)}', ''],
+  ['a list’s sentence isn’t said', 'svelte/Screen.svelte', '{@render sentence(says)}', ''],
+  ['the way to try again is missing', 'svelte/Screen.svelte', '{#if again}', '{#if false && again}'],
+  ['there is no way to see more', 'svelte/Screen.svelte', '{#if more}', '{#if false && more}'],
+  ['leaving a window isn’t told', 'svelte/Screen.svelte', "onClose={() => tell({ kind: 'close', id })}", 'onClose={() => undefined}'],
+  ['a switch loses the focus', 'svelte/Screen.svelte', '{#if column === placeOf(cells)}', '{#if column === placeOf(cells) && came}'],
+  ['the focus is lost when a window closes', 'svelte/opener.ts', 'opener.focus()', 'opener.blur()'],
+  ['a high window can’t be scrolled', 'shadcn/svelte/Window.svelte', "'max-h-full overflow-y-auto'", "''"],
+  ['a question leaves the focus behind it', 'shadcn/svelte/Window.svelte', ' onOpenAutoFocus={toCancel}', ''],
+  ['a question looks like a form', 'shadcn/svelte/Window.svelte', '{#if isQuestion}', '{#if false}'],
+  ['a question looks like a form', 'bootstrap/svelte/Window.svelte', 'role={isQuestion ?', 'role={false ?'],
+  ...['shadcn/react/index.tsx', 'shadcn/vue/index.tsx', 'shadcn/svelte/Window.svelte'].map((path): Try => ['the corner button covers the heading', path, "'px-6 sm:pl-0'", "''"]),
+  ...[['shadcn/react/index.tsx', 'children ? id :'], ['shadcn/vue/index.tsx', 'props.hasBody ? id :'], ['shadcn/svelte/Window.svelte', 'children ? id :'], ['bootstrap/react/index.tsx', 'isQuestion && children ?'], ['bootstrap/vue/index.tsx', 'props.isQuestion && props.hasBody ?'], ['bootstrap/svelte/Window.svelte', 'isQuestion && children ?'], ['viewport/vue/index.tsx', 'props.isQuestion) form']].map(([path, when]): Try => ['a question’s words aren’t tied to it', path, when, `false && ${when}`]),
+  ...['shadcn', 'bootstrap'].map((set): Try => ['what is wrong isn’t said', `${set}/svelte/Field.svelte`, 'role="alert">{wrong}<', 'role="alert"><']),
   ...['shadcn/react', 'shadcn/vue', 'bootstrap/react', 'bootstrap/vue', 'viewport/vue'].map((pair): Try => ['what is wrong isn’t said', `${pair}/index.tsx`, pair.endsWith('vue') ? "role='alert'>{props.wrong}<" : "role='alert'>{wrong}<", "role='alert'><"]),
   ...['shadcn/react', 'bootstrap/react'].map((pair): Try => ['a question looks like a form', `${pair}/index.tsx`, pair.startsWith('shadcn') ? 'if (isQuestion) {' : 'role={isQuestion ?', pair.startsWith('shadcn') ? 'if (false) {' : 'role={false ?']),
   ...['shadcn/vue', 'bootstrap/vue'].map((pair): Try => ['a question looks like a form', `${pair}/index.tsx`, pair.startsWith('shadcn') ? 'props.isQuestion ? (' : 'role={props.isQuestion ?', pair.startsWith('shadcn') ? 'false ? (' : 'role={false ?']),
@@ -63,7 +86,7 @@ const run = (pages: string, ...words: string[]): Promise<Ended> => {
 
 mkdirSync('build', { recursive: true })
 const folder = mkdtempSync(resolve('build/tries-'))
-for (const one of ['cosplay', 'vue', 'react', 'viewport', 'shadcn', 'bootstrap', 'page', 'tests', 'index.html', 'package.json', 'vite.config.ts', 'playwright.config.ts', 'pnpm-workspace.yaml']) cpSync(one, join(folder, one), { recursive: true })
+for (const one of ['cosplay', 'vue', 'react', 'svelte', 'viewport', 'shadcn', 'bootstrap', 'page', 'tests', 'index.html', 'package.json', 'vite.config.ts', 'playwright.config.ts', 'pnpm-workspace.yaml']) cpSync(one, join(folder, one), { recursive: true })
 for (const one of ['node_modules', 'components']) symlinkSync(resolve(one), join(folder, one))
 
 const tested = async (...only: string[]): Promise<Ended> => {
@@ -78,7 +101,7 @@ const tested = async (...only: string[]): Promise<Ended> => {
 // The pairs that a changed file belongs to.
 const of = (path: string): string => {
   const [folder, framework] = path.split('/')
-  return folder === 'react' || folder === 'vue' ? `-${folder}` : `${folder}-${framework}`
+  return ['react', 'vue', 'svelte'].includes(folder) ? `-${folder}` : `${folder}-${framework}`
 }
 
 let missed = 0

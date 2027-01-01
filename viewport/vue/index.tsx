@@ -1,5 +1,5 @@
 import '../style.css'
-import { defineComponent, inject, provide, useId, type VNodeChild } from 'vue'
+import { defineComponent, inject, onMounted, provide, useId, useTemplateRef, type VNodeChild } from 'vue'
 import ViewportButton from '@onclick/components/form/Button.tsx'
 import ViewportSwitch from '@onclick/components/form/Switch.tsx'
 import TextField from '@onclick/components/form/TextField.tsx'
@@ -53,6 +53,13 @@ const Table: Parts['Table'] = defineComponent((props) => () => (
   />
 ), { name: 'Table', props: ['columns', 'rows'] })
 
+// A dialog of ours takes no description, so what is said in a question is tied to it from here.
+const Body = defineComponent((props: { id: string; isQuestion: boolean; onSend: (event: Event) => void }, { slots }) => {
+  const form = useTemplateRef<HTMLFormElement>('form')
+  onMounted(() => { if (props.isQuestion) form.value!.closest('[role=dialog]')!.setAttribute('aria-describedby', props.id) })
+  return () => <form ref='form' class='grid gap-6' id={props.id} onSubmit={props.onSend}>{slots.default?.()}</form>
+}, { name: 'Body', props: ['id', 'isQuestion', 'onSend'] })
+
 const Window: Parts['Window'] = defineComponent((props, { slots }) => {
   const form = useId()
   provide(FORM, form)
@@ -63,7 +70,7 @@ const Window: Parts['Window'] = defineComponent((props, { slots }) => {
   }
   // Without a body our window has no room for the form, and a button only sends one that is there.
   const footer = () => <>{!props.hasBody && <form hidden id={form} onSubmit={send}/>}{props.buttons()}</>
-  const body = () => <form class='grid gap-6' id={form} onSubmit={send}>{slots.default?.()}</form>
+  const body = () => <Body id={form} isQuestion={props.isQuestion} onSend={send}>{slots.default?.()}</Body>
   return () => <Dialog hasBody={props.hasBody} hasFooter open size={props.isQuestion ? 'sm' : 'md'} title={props.heading} v-slots={{ default: body, footer }} onClose={props.onClose}/>
 }, { name: 'Window', props: ['heading', 'isQuestion', 'hasBody', 'buttons', 'onSend', 'onClose'] })
 

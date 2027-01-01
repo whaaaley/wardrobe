@@ -14,6 +14,8 @@ const looks = { main: 'default', quiet: 'outline', danger: 'destructive' } as co
 
 // A window higher than the screen is scrolled.
 const fits = 'max-h-full overflow-y-auto'
+// The heading keeps clear of the button in the corner.
+const clear = 'px-6 sm:pl-0'
 // shadcn looks for a cancel button of its own. The first button here is the one that cancels.
 const toCancel = (event: Event): void => {
   event.preventDefault()
@@ -48,6 +50,7 @@ export const draw = drawWith({
     </Table>
   ),
   Window: ({ heading, isQuestion, buttons, onSend, onClose, children }) => {
+    const id = useId()
     const goBack = useOpener()
     const send = (event: FormEvent): void => {
       event.preventDefault()
@@ -56,10 +59,10 @@ export const draw = drawWith({
     if (isQuestion) {
       return (
         <AlertDialog open onOpenChange={onClose}>
-          <AlertDialogContent aria-describedby={undefined} className={fits} onOpenAutoFocus={toCancel} onCloseAutoFocus={goBack}>
+          <AlertDialogContent aria-describedby={children ? id : undefined} className={fits} onOpenAutoFocus={toCancel} onCloseAutoFocus={goBack}>
             <form className='grid gap-4' onSubmit={send}>
               <AlertDialogHeader><AlertDialogTitle>{heading}</AlertDialogTitle></AlertDialogHeader>
-              {children}
+              {children && <div id={id}>{children}</div>}
               <AlertDialogFooter>{buttons}</AlertDialogFooter>
             </form>
           </AlertDialogContent>
@@ -70,7 +73,7 @@ export const draw = drawWith({
       <Dialog open onOpenChange={onClose}>
         <DialogContent aria-describedby={undefined} className={fits} onCloseAutoFocus={goBack}>
           <form className='grid gap-6' onSubmit={send}>
-            <DialogHeader><DialogTitle>{heading}</DialogTitle></DialogHeader>
+            <DialogHeader className={clear}><DialogTitle>{heading}</DialogTitle></DialogHeader>
             {children}
             <DialogFooter>{buttons}</DialogFooter>
           </form>

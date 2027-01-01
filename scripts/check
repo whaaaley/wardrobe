@@ -8,6 +8,7 @@ lint() {
   go run github.com/whaaaley/dogtag@v0.5.0
   pnpm typecheck
   pnpm typecheck:vue
+  pnpm typecheck:svelte
   # Our own components are private, so their glue is looked at where they are.
   [ ! -d components/src ] || pnpm typecheck:viewport
 }

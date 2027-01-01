@@ -66,13 +66,13 @@ const Window: Parts['Window'] = defineComponent((props, { slots }) => {
     props.onSend()
   }
   return () => (
-    <dialog ref='frame' aria-labelledby={id} class='modal window' role={props.isQuestion ? 'alertdialog' : 'dialog'} onCancel={leave}>
+    <dialog ref='frame' aria-describedby={props.isQuestion && props.hasBody ? `${id}-body` : undefined} aria-labelledby={id} class='modal window' role={props.isQuestion ? 'alertdialog' : 'dialog'} onCancel={leave}>
       <form class='modal-content' onSubmit={send}>
         <div class='modal-header'>
           <h2 class='modal-title fs-5' id={id}>{props.heading}</h2>
           {!props.isQuestion && <button aria-label='Close' class='btn-close' type='button' onClick={props.onClose}/>}
         </div>
-        {props.hasBody && <div class='modal-body'>{slots.default?.()}</div>}
+        {props.hasBody && <div class='modal-body' id={`${id}-body`}>{slots.default?.()}</div>}
         <div class='modal-footer'>{props.buttons()}</div>
       </form>
     </dialog>
