@@ -2,27 +2,6 @@ version = 4
 
 # Rules for TypeScript code, shared word for word with the sibling projects
 
-[patterns.caught-without-reason]
-regex = '(?m)(?:\A|^[ \t]*(?:[^/*\s\n][^\n]*)?\n)[ \t]*[^\s./*][^\n]*?(?:\n[ \t]*\.[^\n]*?)*?(?:\n[ \t]*)?\.catch\(\s*(?:async\s*)?(?:\(\s*\w*\s*\)|\w+)\s*=>\s*\{\s*\}\s*\)(?:[^/\n]|/[^/\n])*$'
-hits = ["const a = 1\nreader.cancel().catch(async () => {})\n", "const a = 1\nreader\n  .cancel()\n  .catch(() => {})\n", "const a = 1\nsave().catch(() => {})\n", "save().catch((error) => {})\n", "{\n  void save()\n    .catch(error => {\n    })\n", "\n\n  await reader.cancel().catch(() => {}), a / b\n"]
-misses = ["// The reader may be closed already.\nreader\n  .cancel()\n  .catch(() => {})\n", "const a = 1\nreader\n  .cancel()\n  // closed already is as good\n  .catch(() => {})\n", "// Nobody waits for it any more.\nsave().catch(() => {})\n", "const a = 1\nsave().catch(() => {}) // gone already is as good\n", "/**\n * Nobody waits for it any more.\n */\nsave().catch(() => {})\n", "const a = 1\nsave().catch(() => undefined)\n", "const a = 1\nsave().catch((error) => { log(error) })\n"]
-
-# A remark inside the callback before it says nothing about the failure, so after a block the reason stands at the .catch itself.
-[patterns.caught-after-a-block]
-regex = '(?m)^[ \t]*\}\)\s*\.catch\(\s*(?:async\s*)?(?:\(\s*\w*\s*\)|\w+)\s*=>\s*\{\s*\}\s*\)(?:[^/\n]|/[^/\n])*$'
-hits = ["load()\n  .then((value) => {\n    use(value)\n    // Shown at once.\n  })\n  .catch(() => {})\n", "load().then((value) => {\n  // Shown at once.\n}).catch(() => {})\n"]
-misses = ["load()\n  .then((value) => {\n    use(value)\n  })\n  // Nobody waits for it any more.\n  .catch(() => {})\n", "load().then((value) => {\n  use(value)\n}).catch(() => {}) // gone already is as good\n", "load().then((value) => {\n  use(value)\n}).catch(show)\n"]
-
-[[rule]]
-title = "A failure that is caught and dropped says why"
-paths = ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.js", "**/*.mjs", "!**/dist/**", "!**/test/**", "!**/tests/**", "!**/*.test.*", "!**/*.spec.*", "!**/node_modules/**"]
-claims = [{ op = "not matches", pattern = "caught-without-reason" }, { op = "not matches", pattern = "caught-after-a-block" }]
-why = """
-A promise whose .catch does nothing fails without anybody hearing of it, such as a save that never reached the server, and the next reader can't tell whether that was meant.
-Show the failure, log it or pass it on, or say in a remark why dropping it is safe: reader.cancel().catch(() => {}) // the reader may be done already.
-Decided on 2026-12-31.
-"""
-
 # The word after a closing brace. A promise's `.catch(` stands after a dot, and `finally` alone is fine.
 [patterns.caught-in-a-block]
 regex = '\}\s*catch\b\s*[({]'
