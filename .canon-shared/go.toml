@@ -1,0 +1,128 @@
+version = 4
+
+# Rules for Go code, shared word for word with the sibling projects
+
+[patterns.read-error-dropped]
+regex = '\w+\s*,\s*_\s*:?=\s*os\.(?:ReadFile|ReadDir|Open|OpenFile)\('
+hits = ["text, _ := os.ReadFile(path)", "entries, _ = os.ReadDir(folder)", "file, _ := os.OpenFile(path, os.O_RDWR, 0o600)"]
+misses = ["text, err := os.ReadFile(path)", "_, err := os.ReadFile(path)", "text, _ := shipped.ReadFile(\"look.css\")", "home, _ := os.UserHomeDir()"]
+
+[patterns.change-inside-an-or]
+regex = '\b(?:cmp\.Or|errors\.Join)\(\s*(?:[^\n]|[,(]\n)*,\s*(?:os\.(?:WriteFile|Rename|Link|Symlink|Mkdir|MkdirAll|Truncate|Chmod|Create|OpenFile)|\w+\.Start)\('
+hits = ["cmp.Or(os.WriteFile(part, data, 0o600), os.Rename(part, path))", "cmp.Or(noIn, noOut, door.Start())", "errors.Join(err, os.Rename(part, path))", "cmp.Or(\n\terr,\n\tos.Rename(part, path),\n)"]
+misses = ["cmp.Or(err, file.Close())", "errors.Join(err, os.Remove(part))", "errors.Join(err, file.Sync())", "cmp.Or(os.WriteFile(path, data, 0o600), earlier)", "name := cmp.Or(given, \"none\")\nerr := os.Rename(part, path)"]
+
+[[rule]]
+title = "An unreadable file is not an empty one"
+paths = ["**/*.go", "!**/*_test.go"]
+claims = [{ op = "not matches", pattern = "read-error-dropped" }]
+why = """
+Without its error, a file that can't be read right now looks like one with nothing in it, and the next save writes that nothing over what was there.
+Take only fs.ErrNotExist for empty, and return or log every other error without changing anything.
+Decided on 2026-12-25.
+"""
+
+[[rule]]
+title = "A step that needs the one before it stands outside cmp.Or"
+paths = ["**/*.go", "!**/*_test.go"]
+claims = [{ op = "not matches", pattern = "change-inside-an-or" }]
+why = """
+Go works out every argument of cmp.Or and errors.Join before the call, so a rename written after a failed write still runs and puts a half-written file in place.
+Write the steps one after another, each under if err == nil. What has to run either way, such as Close or os.Remove, may stay inside.
+Decided on 2026-12-25.
+"""
+
+[patterns.runs-python]
+regex = '(?m)^#!.*python|\bpython3?\s+(-|\S*\.py)'
+hits = ["#!/usr/bin/env python3", "python3 - \"$@\" << 'PYTHON'", "nice python run.py", "python3 -c 'print(1)'"]
+misses = ["go run ./tools/report", "# no Python here", "python = \"old\""]
+
+[[rule]]
+title = "No file is Python"
+paths = ["**/*.py"]
+kind = "file"
+forbidden = true
+why = """
+A second language needs a runtime, checks and tests of its own on every computer that builds or uses the project.
+Write it in Go, or as a plain shell script when it only starts other programs.
+Decided on 2026-12-25.
+"""
+
+[[rule]]
+title = "No script runs Python"
+paths = ["scripts/**", "**/*.sh", ".hooks/**", ".github/**"]
+kind = "file"
+claims = [{ op = "not matches", pattern = "runs-python" }]
+why = """
+A few lines of Python inside a script need the same runtime as a whole program, and no check reads them.
+Use a small Go program under go run, or what the shell already has.
+Decided on 2026-12-25.
+"""
+
+[patterns.dropped-without-reason]
+regex = '(?m)^[ \t]*(?:[^/\s\n][^\n]*)?\n[ \t]*_(?:, _)* = (?:[^\n"`/]|"[^"\n]*"|`[^`\n]*`)*\((?:[^\n"`/]|"[^"\n]*"|`[^`\n]*`)*$'
+hits = ["\tx := 1\n\t_ = os.Remove(path)\n", "{\n\t\t_ = run.Process.Kill()\n\t\t_ = run.Wait()\n", "\n\n\t_, _ = fmt.Fprintln(out, \"https://a.b\")\n", "if gone {\n\t_ = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {\n"]
+misses = ["\t// Nobody reads it after this.\n\t_ = os.Remove(path)\n", "\tx := 1\n\t_ = os.Remove(path) // gone already is as good\n", "\tx := 1\n\t_ = size\n", "\tx := 1\n\tvalue, _ = strings.CutPrefix(a, b)\n", "import (\n\t_ \"embed\"\n)\n", "\nvar _ io.Reader = (*file)(nil)\n"]
+
+[[rule]]
+title = "An error that is dropped says why"
+paths = ["**/*.go", "!**/*_test.go"]
+claims = [{ op = "not matches", pattern = "dropped-without-reason" }]
+why = """
+A call whose error goes to _ fails without anybody hearing of it, such as a save that never reached the disk, and the next reader can't tell whether that was meant.
+Return the error, log it, or say in a remark why dropping it is safe: _ = os.Remove(path) // gone already is as good.
+Decided on 2026-12-31.
+"""
+
+# The verb for an error that ends the arguments, on the line of the call.
+[patterns.error-not-wrapped]
+regex = 'fmt\.Errorf\([^\n]*%v[^\n%]*"[^\n]*, err\)'
+hits = ["return fmt.Errorf(\"read %s: %v\", path, err)"]
+misses = ["return fmt.Errorf(\"read %s: %w\", path, err)", "return fmt.Errorf(\"%v is no number\", value)", "return fmt.Errorf(\"%v: %w\", value, err)"]
+
+[[rule]]
+title = "An error is wrapped with %w"
+paths = ["**/*.go"]
+claims = [{ op = "not matches", pattern = "error-not-wrapped" }]
+why = """
+With %v only the text of an error goes on, so errors.Is no longer finds what failed below it.
+Write `fmt.Errorf("read %s: %w", path, err)`.
+Decided on 2026-12-27.
+"""
+
+# A sleep that the next line follows at once, with nothing said about it. One that ends a loop asks again, and one that ends a function or a case plays a slow program.
+[patterns.sleeps-then-looks]
+regex = '(?m)(?:\A|^[ \t]*(?:[^/\s\n][^\n]*)?\n)[ \t]*time\.Sleep\([^\n/]*\n\s*(?:[^}\scd]|c[^a]|ca[^s]|d[^e])'
+hits = ["\tstart()\n\ttime.Sleep(time.Second)\n\tcheck()\n", "\n\ttime.Sleep(time.Second)\n\n\tdone := seen()\n"]
+misses = [
+  "\tfor !ready() {\n\t\ttime.Sleep(time.Millisecond)\n\t}\n",
+  "\tcase \"hang\":\n\t\ttime.Sleep(time.Minute)\n\tcase \"stop\":\n",
+  "\tend()\n\t// The browser is gone before the answer.\n\ttime.Sleep(time.Second)\n\tanswer()\n",
+  "\ttime.Sleep(time.Second) // longer than the limit it has to keep\n\tcheck()\n",
+]
+
+[[rule]]
+title = "No Go test sleeps and then looks"
+paths = ["**/*_test.go"]
+claims = [{ op = "not matches", pattern = "sleeps-then-looks" }]
+why = """
+A test that sleeps and then looks is slow on a fast computer and wrong on a busy one.
+Wait for the thing itself: a channel, a WaitGroup, synctest, or a loop that asks again until a limit. Where time has to pass, say why in a remark beside the sleep.
+Decided on 2026-12-27.
+"""
+
+# The word at the start of a remark.
+[patterns.unfinished-in-go]
+regex = '(?:^|[^:\w"\x27`])(?://|/\*)[ \t]*(?:TODO|FIXME|HACK|XXX)\b'
+hits = ["// TODO: save this on the server\n", "call() // FIXME\n", "/* HACK */\n"]
+misses = ["// A todo list for the reader\n", "todo := '// TODO'\n", "https://TODO\n"]
+
+[[rule]]
+title = "Unfinished work in Go is an issue, not a remark"
+paths = ["**/*.go"]
+claims = [{ op = "not matches", pattern = "unfinished-in-go" }]
+why = """
+Nobody reads a remark to see what is left to do, and it stays long after it was done.
+Write an issue that says it, and delete the remark.
+Decided on 2026-12-27.
+"""

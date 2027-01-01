@@ -1,0 +1,59 @@
+version = 4
+
+# Rules for tRPC servers, shared word for word with the sibling projects
+
+# The call, then anything but `{ onError`. An option further on can't be told from one inside a nested call, so onError stands first.
+[patterns.handler-without-on-error-first]
+regex = '\b(?:fetchRequestHandler|createOpenApiFetchHandler)\s*(?:(?:<[^()]*>\s*)?\(\s*(?:[^{\s]|\{\s*(?:[^o\s]|o(?:[^n]|n(?:[^E]|E(?:[^r]|r(?:[^r]|r(?:[^o]|o(?:[^r]|r[\w$]))))))))|\sas\s)'
+hits = [
+  "return fetchRequestHandler({ endpoint, req, router, createContext })\n",
+  "withCors(await fetchRequestHandler({ endpoint, req, router }), cors)",
+  "fetchRequestHandler(\n  {\n    router,\n    // TODO: onError\n  },\n).then(done)",
+  "createOpenApiFetchHandler<Router>({ encode: jsonEncoder, onEvent })",
+  "fetchRequestHandler({ onErrors: 1, router })",
+  "fetchRequestHandler({ router, onError })",
+  "fetchRequestHandler(options)",
+  "import { fetchRequestHandler as handle } from '@trpc/server/adapters/fetch'\n",
+]
+misses = [
+  "return fetchRequestHandler({ onError: logEarlyFailure, endpoint, req, router, createContext })\n",
+  "createOpenApiFetchHandler({\n  onError,\n  createContext: ({ req }) => {\n    return contextOf({ req, env })\n  },\n})\n",
+  "fetchRequestHandler({ onError({ error }) { log(error) }, router })",
+  "import { fetchRequestHandler } from '@trpc/server/adapters/fetch'\n",
+]
+
+[[rule]]
+title = "A tRPC endpoint logs what fails before a procedure"
+paths = ["**/*.ts", "!**/*.test.ts", "!**/*.fixture.ts", "!**/tests/**"]
+claims = [{ op = "not matches", pattern = "handler-without-on-error-first" }]
+why = """
+tRPC reads who is asking before any procedure or its middleware runs, so when the database or the auth Worker fails there, everyone gets a 500 and the log says nothing.
+Only the endpoint's onError hears of it. Give the handler one that logs an INTERNAL_SERVER_ERROR the middleware can't have seen, as the first of the options written in the call, so this rule can tell it is there.
+Decided on 2026-12-25.
+"""
+
+# A throw behind two ranks looked up in a table and compared strictly. Sorting by rank, or a rank against a plain number, throws nothing.
+[patterns.right-refused-by-too-little]
+regex = '\bif \([^\n]*\b\w*(?:[Rr]ank|[Ll]evel|[Ww]eight)s?\[[^\]\n]+\]!?\s*[<>]\s*[\w.]*(?:[Rr]ank|[Ll]evel|[Ww]eight)s?\[[^\]\n]+\]!?[^\n]*\)\s*(?:\{\s*)?throw\b'
+hits = [
+  "if (scopeRank[held] < scopeRank[needed]) throw refused\n",
+  "if (isClosed || roleLevels[user.role] < roles.roleLevels[needed]) {\n  throw refused\n}\n",
+  "if (scopeRank[needed] > scopeRank[held]) throw refused\n",
+]
+misses = [
+  "const isEnough = scopeRank[held] >= scopeRank[needed]\nif (!isEnough) throw refused\n",
+  "if (scopeRank[needed] <= scopeRank[held]) return next()\n",
+  "if (rank < limit) return\n",
+  "if (rank[a.id] < rank[b.id]) return -1\n",
+  "results.sort((a, b) => (textRank[a] < textRank[b] ? -1 : 1))\n",
+]
+
+[[rule]]
+title = "A right is asked for as enough"
+paths = ["**/*.ts", "!**/*.test.ts", "!**/*.fixture.ts", "!**/tests/**"]
+claims = [{ op = "not matches", pattern = "right-refused-by-too-little" }]
+why = """
+A role or a scope that the table of ranks doesn't hold is undefined there, and undefined < 1 is false, so a refusal written with < lets it do everything.
+Ask whether the rank is enough, with >=, and refuse when it isn't.
+Decided on 2026-12-25.
+"""

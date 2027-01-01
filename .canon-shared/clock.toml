@@ -1,0 +1,176 @@
+version = 4
+
+# Temporal is the only clock, shared word for word with the sibling projects
+
+# The syntax tree finds every Date that stands for a value and every schema for one. Spelling, line breaks, comments and texts make no difference to it. Each pattern stands twice, since a .tsx file is a language of its own.
+
+# The class by its name.
+[patterns.date-name]
+language = "typescript"
+code = "Date"
+hits = ["const at = new Date()", "const at = Date\n  .now()", "const getClock = () => Date", "const clocks = { system: Date }", "const at = /* UTC */ Date.now()"]
+misses = ["const at = Temporal.Now.instant()", "// Date.now()\nconst at = now()", "const kinds = { Date: 'day' }", "const label = 'new Date()'"]
+
+[patterns.date-name-tsx]
+language = "tsx"
+code = "Date"
+hits = ["const at = new Date()", "const at = Date\n  .now()", "const getClock = () => Date", "const clocks = { system: Date }", "const at = /* UTC */ Date.now()"]
+misses = ["const at = Temporal.Now.instant()", "// Date.now()\nconst at = now()", "const kinds = { Date: 'day' }", "const label = 'new Date()'"]
+
+# The class taken from the global object.
+[patterns.date-member]
+language = "typescript"
+code = "$OF.Date"
+hits = ["const at = globalThis.Date.now()", "const at = new window.Date()"]
+misses = ["const at = clock.now()", "const label = 'globalThis.Date'"]
+
+[patterns.date-member-tsx]
+language = "tsx"
+code = "$OF.Date"
+hits = ["const at = globalThis.Date.now()", "const at = new window.Date()"]
+misses = ["const at = clock.now()", "const label = 'globalThis.Date'"]
+
+# A schema that gives a Date.
+[patterns.date-schema]
+language = "typescript"
+code = "z.date($$$)"
+hits = ["const day = z\n  .date()", "const day = z.date({ message: 'a day' }).optional()"]
+misses = ["const day = z.iso.date()", "const label = 'z.date()'"]
+
+[patterns.date-schema-tsx]
+language = "tsx"
+code = "z.date($$$)"
+hits = ["const day = z\n  .date()", "const day = z.date({ message: 'a day' }).optional()"]
+misses = ["const day = z.iso.date()", "const label = 'z.date()'"]
+
+# The same from a text or a number.
+[patterns.date-schema-coerce]
+language = "typescript"
+code = "z.coerce.date($$$)"
+hits = ["const day = z.coerce\n  .date()"]
+misses = ["const day = z.coerce.number()"]
+
+[patterns.date-schema-coerce-tsx]
+language = "tsx"
+code = "z.coerce.date($$$)"
+hits = ["const day = z.coerce\n  .date()"]
+misses = ["const day = z.coerce.number()"]
+
+# The tree can't be asked for a type by itself, so this one reads the text: Date after a sign or a word that wants a type, also on the next line, with what may follow a type behind it. It steps over comments and over a text in quotes that stand before it on the line.
+[patterns.date-type]
+regex = '^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?(?:[:<|&(,=\[?]|=>|\.\.\.|\b(?:as|is|extends|implements|satisfies|keyof|readonly|typeof|instanceof))(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/|//[^\n]*\n)*\(?(?:(?:globalThis|window|self|global)\.)?Date(?:[ \t]*(?:[|&>;,)\]}={\[]|/[/*]|$)|[ \t]+(?:extends\b|[?:])|\?[ \t]*(?:[,\]]|$))'
+hits = [
+  "type Row = { createdAt: Date }\n",
+  "type Timestamp = Date\n",
+  "type Moment =\n  Date\n",
+  "type Moment = // when it was\n  Date\n",
+  "type Timestamp = string | Date;\n",
+  "type Getter = Date[\"getTime\"]\n",
+  "type Keys = keyof Date\n",
+  "type Kind = Value extends Date ? 'day' : 'text'\n",
+  "type Clock = globalThis.Date\n",
+  "const toInstant = (at: Date): Temporal.Instant => {\n",
+  "const isDate = (value: unknown): value is Date => check(value)\n",
+  "since: Date | null\n",
+  "let at: string | Date\n",
+  "let at: /* UTC */ Date\n",
+  "  | Date\n",
+  "createdAt: sql<Date>`now`,\n",
+  "const row = { kind: 'a', at: null as Date | null }\n",
+  "const cutoff = (): Date => {\n",
+  "const days: Date[] = []\n",
+  "type Row = [Date?]\n",
+  "type Row = [string, Date?, number?]\n",
+  "const read = (): Promise<Date> => {\n",
+]
+misses = [
+  "type Row = { createdAt: Temporal.Instant }\n",
+  "const field = { key: 'date', label: 'Date', collapse: true }\n",
+  "const label = 'Sort by: Date, name'\n",
+  "const label = 'Kind: Date Picker'\n",
+  "const day: DateParts = today\n",
+  "// Drizzle's column wants one: Date\n",
+  "const at = now() // the old type: Date\n",
+  "/**\n * @param at the old type, Date\n */\n",
+]
+
+# The two ways to take the class from the global object that the tree can't be asked for.
+[patterns.date-global]
+regex = '^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?\b(?:(?:globalThis|window|self)(?:\?\.|(?:\?\.)?\[[\x27"`])Date\b)|^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?\{[^{}]*\bDate\b[^{}]*\}\s*=\s*(?:globalThis|window|self)\b'
+hits = [
+  "const { Date: Clock } = globalThis\n",
+  "const {\n  Date,\n} = window\n",
+  "const Clock = globalThis['Date']\n",
+  "const Clock = globalThis?.Date\n",
+]
+misses = ["const { Temporal } = globalThis\n", "// const { Date } = globalThis\n", "const { Date: day } = headings\n"]
+
+# A page written as a text runs its script in a browser all the same. Only </script ends it. Quoted texts and comments in it are stepped over, and a script tag that holds data is none.
+[patterns.date-script]
+regex = '<(?i:script)(?:\s+(?:[^\s>tT]|[tT](?:[^\s>yY]|[yY](?:[^\s>pP]|[pP](?:[^\s>eE]|[eE][^\s>=]))))[^\s>]*)*(?:\s+(?i:type)\s*=\s*(?:\\?["\x27]\\?["\x27]|\\?["\x27]?(?i:module|(?:text|application)/(?:java|ecma)script|text/babel)\b)[^>]*)?\s*>(?:[^<"\x27`\\/]|\\[^"\x27`]|"(?:[^"\\\n]|\\\\"|\\.)*"|\x27(?:[^\x27\\\n]|\\\\\x27|\\.)*\x27|`(?:[^`\\$]|\\(?s:.)|\$[^{`\\])*(?:`|\$\{)|\\"(?:[^"\\\n]|\\[^"])*\\"|\\\x27(?:[^\x27\\\n]|\\[^\x27])*\\\x27|\\`(?:[^`\\\n]|\\[^`])*\\`|"(?:[^"\\\n]|\\.)*\n|\x27(?:[^\x27\\\n]|\\.)*\n|"\s*[,+]\s*"|\x27\s*[,+]\s*\x27|`\s*[,+]\s*`|//(?:[^\n\\]|\\[^n])*(?:\n|\\n)|/\*(?:[^*]|\*+[^*/])*\*+/|/(?:[^*<"\x27`\\/]|\\[^"\x27`]|"(?:[^"\\\n]|\\\\"|\\.)*"|\x27(?:[^\x27\\\n]|\\\\\x27|\\.)*\x27|`(?:[^`\\$]|\\(?s:.)|\$[^{`\\])*(?:`|\$\{)|\\"(?:[^"\\\n]|\\[^"])*\\"|\\\x27(?:[^\x27\\\n]|\\[^\x27])*\\\x27|\\`(?:[^`\\\n]|\\[^`])*\\`|"(?:[^"\\\n]|\\.)*\n|\x27(?:[^\x27\\\n]|\\.)*\n|"\s*[,+]\s*"|\x27\s*[,+]\s*\x27|`\s*[,+]\s*`)|<(?:[^/"\x27`\\]|"(?:[^"\\\n]|\\\\"|\\.)*"|\x27(?:[^\x27\\\n]|\\\\\x27|\\.)*\x27|`(?:[^`\\$]|\\(?s:.)|\$[^{`\\])*(?:`|\$\{)|\\"(?:[^"\\\n]|\\[^"])*\\"|\\\x27(?:[^\x27\\\n]|\\[^\x27])*\\\x27|\\`(?:[^`\\\n]|\\[^`])*\\`|"(?:[^"\\\n]|\\.)*\n|\x27(?:[^\x27\\\n]|\\.)*\n|"\s*[,+]\s*"|\x27\s*[,+]\s*\x27|`\s*[,+]\s*`)|</[^sS"\x27`]|</[sS][^cC"\x27`])*?[</]?\bDate\b(?s:.*?)</(?i:script)'
+hits = [
+  "const page = '<script>setInterval(() => show(Date.now()), 200)</script>'\n",
+  "const page = `<script type=module>\n  const at = new Date()\n</script>`\n",
+  "const page = '<script defer type=\"text/javascript\">const Clock = window.Date</script>'\n",
+  "const page = '<script>document.body.innerHTML = \"<p>Now</p>\"; show(Date.now())</script>'\n",
+  "const page = '<script>show(\\'at\\'); show(Date.now())</script>'\n",
+  "const page = [\n  '<script>',\n  'show(Date.now())',\n  '</script>',\n]\n",
+  "const page = `<script>\n  // it's the time\n  show(1 < 2, a / 2, Date.now())\n</script>`\n",
+  "const page = '<script>show(`at ${Date.now()}`)</script>'\n",
+  "const page = '<script>' +\n  'const at = 1 / 2; show(at, Date.now())' +\n  '</script>'\n",
+  "const page = '<script data-type=\"a\" async>show(Date.now())</script>'\n",
+  "const page = '<script>if(expiry<Date.now())refresh()</script>'\n",
+]
+misses = [
+  "const page = '<scripture>Date</scripture>'\n",
+  "const page = '<script>start()</script><p>new Date()</p>'\n",
+  "const page = '<p>The day</p>'\n",
+  "const page = '<script>show(\"Use Date.now()\")</script>'\n",
+  "const page = '<script>show(\\'Use Date.now()\\')</script>'\n",
+  "const page = '<script type=\"application/json\">{\"example\":\"new Date()\"}</script>'\n",
+  "const page = '<script type=\"application/ld+json\">{ day: Date }</script>'\n",
+  "const page = `<script>\n  // not Date.now()\n  /* nor new Date() */\n  start()\n</script>`\n",
+  "const payloads = ['<script>', \"it's a Date\"]\n",
+  "const page = '<script>show(new Intl.DateTimeFormat())</script>'\n",
+]
+
+# Cloudflare gives a Worker Temporal from this date on.
+[patterns.runtime-without-temporal]
+regex = 'compatibilityDate["\x27]?\s*[:=]\s*["\x27`](?:20[01]\d|202[0-5]|2026-(?:0\d|1[01]))'
+hits = ["compatibilityDate: '2026-10-01',\n", "const compatibilityDate = '2026-10-01'\n", "compatibilityDate: \"2025-12-10\",\n"]
+misses = ["compatibilityDate: '2026-12-10',\n", "compatibilityDate: '2027-01-02',\n"]
+
+[[rule]]
+title = "Temporal is the only clock"
+paths = ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"]
+kind = "file"
+claims = [
+  { op = "not matches", pattern = "date-name" },
+  { op = "not matches", pattern = "date-name-tsx" },
+  { op = "not matches", pattern = "date-member" },
+  { op = "not matches", pattern = "date-member-tsx" },
+  { op = "not matches", pattern = "date-schema" },
+  { op = "not matches", pattern = "date-schema-tsx" },
+  { op = "not matches", pattern = "date-schema-coerce" },
+  { op = "not matches", pattern = "date-schema-coerce-tsx" },
+  { op = "not matches", pattern = "date-type" },
+  { op = "not matches", pattern = "date-global" },
+  { op = "not matches", pattern = "date-script" },
+]
+why = """
+A Date can be changed by whoever holds it, counts months from zero, and hides which time zone it means.
+Take Temporal.Now.instant() for the time now, .epochMilliseconds for a number, Temporal.Instant.from(text) for a text, and zTemporalInstant in a schema.
+A Drizzle table still gives and takes a Date. The query turns it with dateToInstant and instantToDate from db-utils, so nothing behind it ever sees one.
+Decided on 2026-12-27.
+"""
+
+[[rule]]
+title = "A Worker runs on a date that has Temporal"
+paths = ["**/*.ts", "**/*.mts", "**/*.cts"]
+kind = "file"
+claims = [{ op = "not matches", pattern = "runtime-without-temporal" }]
+why = """
+Workers have Temporal themselves from the compatibility date 2026-12-01 on, so none needs temporal-polyfill, which costs start-up time.
+Read Cloudflare's list of what else changes between the two dates, raise the date, take the polyfill out, and run the tests.
+Decided on 2026-12-28.
+"""

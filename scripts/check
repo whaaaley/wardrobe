@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+# Runs one of wardrobe's checks, named by the first argument. cosplay/ is a repository of its own and has its own checks.
+lint() {
+  # Each file's name says what the file is, by Conventional Files.
+  go run github.com/whaaaley/dogtag@v0.5.0
+}
+
+test() {
+  # The glue is tried on cosplay's to-do app, so that has to be right at the commit that stands here.
+  (( $(find cosplay -maxdepth 1 -name go.mod | wc -l) )) || { echo "cosplay isn't here, run git submodule update --init"; exit 1; }
+  go run -C cosplay . check docs/examples/todo
+}
+
+decisions() {
+  canon check
+}
+
+github() {
+  # The repository's own GitHub page: a description of 115 to 140 characters, a website and at least 5 topics.
+  read -r length topics website < <(gh repo view --json description,homepageUrl,repositoryTopics --jq '"\(.description // "" | length) \([.repositoryTopics[]?.name] | length) \(.homepageUrl // "")"')
+  (( length >= 115 && length <= 140 )) || { echo "github: the description is $length characters, not 115 to 140"; exit 1; }
+  [ -n "$website" ] || { echo "github: the repository names no website"; exit 1; }
+  (( topics >= 5 )) || { echo "github: the repository has $topics topics, not 5 or more"; exit 1; }
+}
+
+declare -F "${1:-}" >/dev/null || { echo "usage: scripts/check lint|test|decisions|github" >&2; exit 2; }
+"$@"

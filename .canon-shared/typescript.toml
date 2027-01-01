@@ -1,0 +1,51 @@
+version = 4
+
+# Rules for TypeScript code, shared word for word with the sibling projects
+
+[patterns.caught-without-reason]
+regex = '(?m)(?:\A|^[ \t]*(?:[^/*\s\n][^\n]*)?\n)[ \t]*[^\s./*][^\n]*?(?:\n[ \t]*\.[^\n]*?)*?(?:\n[ \t]*)?\.catch\(\s*(?:async\s*)?(?:\(\s*\w*\s*\)|\w+)\s*=>\s*\{\s*\}\s*\)(?:[^/\n]|/[^/\n])*$'
+hits = ["const a = 1\nreader.cancel().catch(async () => {})\n", "const a = 1\nreader\n  .cancel()\n  .catch(() => {})\n", "const a = 1\nsave().catch(() => {})\n", "save().catch((error) => {})\n", "{\n  void save()\n    .catch(error => {\n    })\n", "\n\n  await reader.cancel().catch(() => {}), a / b\n"]
+misses = ["// The reader may be closed already.\nreader\n  .cancel()\n  .catch(() => {})\n", "const a = 1\nreader\n  .cancel()\n  // closed already is as good\n  .catch(() => {})\n", "// Nobody waits for it any more.\nsave().catch(() => {})\n", "const a = 1\nsave().catch(() => {}) // gone already is as good\n", "/**\n * Nobody waits for it any more.\n */\nsave().catch(() => {})\n", "const a = 1\nsave().catch(() => undefined)\n", "const a = 1\nsave().catch((error) => { log(error) })\n"]
+
+[[rule]]
+title = "A failure that is caught and dropped says why"
+paths = ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.js", "**/*.mjs", "!**/dist/**", "!**/test/**", "!**/tests/**", "!**/*.test.*", "!**/*.spec.*", "!**/node_modules/**"]
+claims = [{ op = "not matches", pattern = "caught-without-reason" }]
+why = """
+A promise whose .catch does nothing fails without anybody hearing of it, such as a save that never reached the server, and the next reader can't tell whether that was meant.
+Show the failure, log it or pass it on, or say in a remark why dropping it is safe: reader.cancel().catch(() => {}) // the reader may be done already.
+Decided on 2026-12-31.
+"""
+
+# The word after a closing brace. A promise's `.catch(` stands after a dot, and `finally` alone is fine.
+[patterns.caught-in-a-block]
+regex = '\}\s*catch\b\s*[({]'
+hits = ["try {\n  save()\n} catch (error) {\n  show(error)\n}\n", "try { a() }\n  catch { b() }\n"]
+misses = ["save().catch(show)\n", "try {\n  await run()\n} finally {\n  stop()\n}\n", "const { data, error } = await safeAsync(() => save())\n"]
+
+[[rule]]
+title = "A failure is a value, not a catch block"
+paths = ["**/*.ts", "**/*.tsx", "!**/safe.ts", "!**/scripts/**", "!**/test/**", "!**/tests/**", "!**/*.test.*", "!**/*.spec.*", "!**/dist/**", "!**/node_modules/**"]
+claims = [{ op = "not matches", pattern = "caught-in-a-block" }]
+why = """
+A try block hides which of its calls failed, and its catch takes errors nobody thought of.
+Use safe or safeAsync and read what comes back: `const { data, error } = await safeAsync(() => save())`, then `if (error)`.
+A block that passes the same error on, or has to see it before others do, may stay, named in a skip with that reason.
+Decided on 2026-12-27.
+"""
+
+# The word at the start of a remark.
+[patterns.unfinished-in-typescript]
+regex = '(?:^|[^:\w"\x27`])(?://|/\*)[ \t]*(?:TODO|FIXME|HACK|XXX)\b'
+hits = ["// TODO: save this on the server\n", "call() // FIXME\n", "/* HACK */\n"]
+misses = ["// A todo list for the reader\n", "const todo = '// TODO'\n", "https://TODO\n"]
+
+[[rule]]
+title = "Unfinished work in TypeScript is an issue, not a remark"
+paths = ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.mjs", "!**/dist/**", "!**/node_modules/**"]
+claims = [{ op = "not matches", pattern = "unfinished-in-typescript" }]
+why = """
+Nobody reads a remark to see what is left to do, and it stays long after it was done.
+Write an issue that says it, and delete the remark.
+Decided on 2026-12-27.
+"""

@@ -1,0 +1,162 @@
+version = 4
+
+# Rules for Vue client code, shared word for word with the sibling projects
+
+[patterns.element-lookup]
+regex = '\.(querySelector(All)?|getElementById|getElementsBy(ClassName|TagName|TagNameNS|Name))\b'
+hits = ["document.getElementById('app')", "rootRef.value?.querySelector('button')?.focus()", "list.querySelectorAll<HTMLElement>('li')", "document.getElementsByClassName('row')"]
+misses = ["buttonRef.value?.focus()", "event.target.closest('a')", "// a query selector reads the page"]
+
+[patterns.handmade-request]
+regex = '(?m)(?:^|[^.\w$])fetch\(|\b(?:globalThis|window|self)\.fetch\b|\bnew XMLHttpRequest\b|\bnew EventSource\b|from [\x27"](?:axios|ofetch|ky)[\x27"]'
+hits = ["const answer = await fetch(url)", "await safeAsync(() => fetch(request.url))", "window.fetch('/api')", "const send = globalThis.fetch", "new XMLHttpRequest()", "import axios from 'axios'"]
+misses = ["env.ASSETS.fetch(request)", "authClientOf().$fetch('/accept-terms')", "trpc.note.list.query()", "query.refetch()", "prefetch(route)"]
+
+[patterns.field-refill]
+regex = '\bwatch\(\s*(?:\(\)\s*=>\s*)?(?:\w*[qQ]uery\.data|data)(?:\.value)?,\s*(?:async\s*)?(?:\w+|\([^()]*\))(?:\s*:\s*[\w<>]+)?\s*=>\s*(?:\(|\{(?:[^{}]|\{[^{}]*\}|\{)*?)?\b\w+\.value(?:\.\w+)* = '
+hits = ["watch(data, (note) => {\n  if (!note) return\n\n  title.value = note.title\n})", "watch(noteQuery.data, () => {\n  title.value = noteQuery.data.value?.title ?? ''\n})", "watch(() => noteQuery.data.value, (note) => { title.value = note.title })", "watch(data, (note: Note, previous) => {\n  if (!note) { return }\n  form.value.title = note.title\n})", "watch(data, (note) => {\n  if (note) {\n    title.value = note.title\n  }\n})"]
+misses = ["watch(() => noteQuery.data.value, (note) => {\n  if (note) show(note)\n})", "watch(noteId, () => {\n  title.value = ''\n})"]
+
+[patterns.lost-timer]
+regex = '(?m)^\s*(?:(?:window|globalThis)\.)?set(?:Timeout|Interval)\('
+hits = ["  setTimeout(() => {", "window.setTimeout(reset, 2000)", "  setInterval(poll, 1000)"]
+misses = ["const timer = setTimeout(send, 300)", "const { start } = useTimeoutFn(reset, 2000)", "await new Promise((resolve) => setTimeout(resolve, 10))"]
+
+[patterns.browser-dialog]
+regex = '(?m)\b(?:window|globalThis|self)\.(?:alert|confirm|prompt)\(|(?:^|[^.\w$=:])(?:alert|prompt)\(|\bif \(!?confirm\(|= confirm\('
+hits = ["if (window.confirm('Delete this note?')) {", "globalThis.alert('Saved')", "const name = window.prompt('Name')", "      alert(answer.message)", "if (!confirm('Leave?')) return", "self.alert('Saved')"]
+misses = ["confirm('New code made')", "installEvent.prompt()", "<ConfirmDialog title='Delete this note?' />"]
+
+[[rule]]
+title = "Client code reaches an element through a ref"
+paths = [
+  "src/**/*.ts",
+  "src/**/*.tsx",
+  "extension/src/**/*.ts",
+  "extension/src/**/*.tsx",
+  "services/*/client/**/*.ts",
+  "services/*/client/**/*.tsx",
+  "services/app/src/**/*.ts",
+  "services/app/src/**/*.tsx",
+  "services/site/src/**/*.ts",
+  "services/site/src/**/*.tsx",
+  "services/showcase/src/**/*.ts",
+  "services/showcase/src/**/*.tsx",
+  "!**/*.test.ts",
+  "!**/*.spec.ts",
+  "!**/*.fixture.tsx",
+]
+claims = [{ op = "not matches", pattern = "element-lookup" }]
+why = """
+Vue owns the page, so a lookup by id, class or selector finds whatever the last render left there, and breaks without an error when the markup changes.
+A template ref names the element where it is drawn, and TypeScript knows its type.
+Code that reads a document Vue did not draw, such as a saved page, is skipped by name in the project's own file.
+Decided on 2026-12-25.
+"""
+
+[[rule]]
+title = "Client code makes its requests in a client"
+paths = [
+  "src/**/*.ts",
+  "src/**/*.tsx",
+  "extension/src/**/*.ts",
+  "extension/src/**/*.tsx",
+  "services/*/client/**/*.ts",
+  "services/*/client/**/*.tsx",
+  "services/app/src/**/*.ts",
+  "services/app/src/**/*.tsx",
+  "services/site/src/**/*.ts",
+  "services/site/src/**/*.tsx",
+  "services/showcase/src/**/*.ts",
+  "services/showcase/src/**/*.tsx",
+  "!**/clients/**",
+  "!**/*.test.ts",
+  "!**/*.spec.ts",
+  "!**/*.fixture.tsx",
+]
+claims = [{ op = "not matches", pattern = "handmade-request" }]
+why = """
+Data comes through tRPC with TanStack Query, or through VueUse, which type the answer, cache it, and handle loading, errors and retries.
+A handmade request has none of that, and each one does it a little differently.
+A folder named clients holds the few places that must speak to a server themselves, such as an extension calling the public API.
+Decided on 2026-12-25.
+"""
+
+[[rule]]
+title = "A refetch never fills a field again"
+paths = [
+  "src/**/*.ts",
+  "src/**/*.tsx",
+  "extension/src/**/*.ts",
+  "extension/src/**/*.tsx",
+  "services/*/client/**/*.ts",
+  "services/*/client/**/*.tsx",
+  "services/app/src/**/*.ts",
+  "services/app/src/**/*.tsx",
+  "services/site/src/**/*.ts",
+  "services/site/src/**/*.tsx",
+  "services/showcase/src/**/*.ts",
+  "services/showcase/src/**/*.tsx",
+  "!**/*.test.ts",
+  "!**/*.spec.ts",
+  "!**/*.fixture.tsx",
+]
+claims = [{ op = "not matches", pattern = "field-refill" }]
+why = """
+TanStack Query fetches again when the window gets focus, and an answer that holds a date is a new object each time, so a watch that copies it into the fields overwrites what a person typed.
+Fill the form once for each record, or carry the edit over to the newer answer.
+Code that follows a live answer and holds no form is skipped by name in the project's own file.
+Decided on 2026-12-25.
+"""
+
+[[rule]]
+title = "A timer can be stopped"
+paths = [
+  "src/**/*.ts",
+  "src/**/*.tsx",
+  "extension/src/**/*.ts",
+  "extension/src/**/*.tsx",
+  "services/*/client/**/*.ts",
+  "services/*/client/**/*.tsx",
+  "services/app/src/**/*.ts",
+  "services/app/src/**/*.tsx",
+  "services/site/src/**/*.ts",
+  "services/site/src/**/*.tsx",
+  "services/showcase/src/**/*.ts",
+  "services/showcase/src/**/*.tsx",
+  "!**/*.test.ts",
+  "!**/*.spec.ts",
+  "!**/*.fixture.tsx",
+]
+claims = [{ op = "not matches", pattern = "lost-timer" }]
+why = """
+A timer whose id is thrown away still fires after its component is gone, and moves or clears whatever the person is doing by then.
+VueUse's useTimeoutFn stops with its component, and a saved form needs no wait at all: go on at once and say it in a toast.
+Decided on 2026-12-25.
+"""
+
+[[rule]]
+title = "A question to the person is a dialog of the app"
+paths = [
+  "src/**/*.ts",
+  "src/**/*.tsx",
+  "extension/src/**/*.ts",
+  "extension/src/**/*.tsx",
+  "services/*/client/**/*.ts",
+  "services/*/client/**/*.tsx",
+  "services/app/src/**/*.ts",
+  "services/app/src/**/*.tsx",
+  "services/site/src/**/*.ts",
+  "services/site/src/**/*.tsx",
+  "services/showcase/src/**/*.ts",
+  "services/showcase/src/**/*.tsx",
+  "!**/*.test.ts",
+  "!**/*.spec.ts",
+  "!**/*.fixture.tsx",
+]
+claims = [{ op = "not matches", pattern = "browser-dialog" }]
+why = """
+The browser's alert, confirm and prompt freeze the page, can't show that the work is under way or failed, and can be silenced by the browser, after which confirm answers no by itself.
+ConfirmDialog in components asks the same in the app's own look.
+Decided on 2026-12-25.
+"""

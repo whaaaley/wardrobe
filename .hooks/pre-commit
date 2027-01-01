@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+dogtag --staged
+scripts/check lint

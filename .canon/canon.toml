@@ -1,0 +1,23 @@
+version = 4
+gitignore = true
+ignore = [".git/**", ".saga/**", "cosplay/**"]
+uses = [
+  ".canon-shared/clock.toml",
+  ".canon-shared/tests.toml",
+  ".canon-shared/trpc.toml",
+  ".canon-shared/typescript.toml",
+  ".canon-shared/vue.toml",
+  ".canon-shared/assets.toml",
+  ".canon-shared/project.toml",
+  ".canon-shared/readme.toml",
+  ".canon-shared/shell.toml",
+  ".canon-shared/docs.toml",
+  ".canon-shared/docs-lengths.toml",
+  ".canon-shared/workflow.toml",
+  ".canon-shared/go.toml",
+  ".canon-shared/edge-go.toml",
+  ".canon-shared/endings.toml",
+  ".canon-shared/hot-go.toml",
+]
+
+[keys]
